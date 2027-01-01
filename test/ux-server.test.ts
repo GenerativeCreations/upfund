@@ -100,6 +100,26 @@ test('the front page is honest about pledges, and escapes names', async () => {
   assert.match(b, />1 idea</);
 });
 
+test('/tradenomics is off by default; on, it only explains: no forms, no inline code, examples labelled', async () => {
+  const get = (url: string) => ctx.app.inject({ method: 'GET', url });
+  assert.equal((await get('/tradenomics')).statusCode, 404);
+  assert.doesNotMatch((await get('/')).body, /tradenomics/i);
+  process.env.UPFUND_TRADENOMICS = '1';
+  try {
+    assert.match((await get('/')).body, /href="\/tradenomics"/);
+    const r = await get('/tradenomics');
+    assert.equal(r.statusCode, 200);
+    assert.match(r.body, /These are made-up examples/);
+    assert.match(r.body, /Nobody can pledge or get paid here today/, 'no payment provider in this test');
+    assert.match(r.body, /href="\/#boards"/);
+    assert.doesNotMatch(r.body, /<form|<input|<button| style=|<script>/);
+    for (const [, file] of r.body.matchAll(/(?:href|src)="(\/tradenomics\.(?:css|js))"/g)) assert.equal((await get(file)).statusCode, 200, file);
+    assert.equal((await get('/instrument-sans.woff2')).headers['content-type'], 'font/woff2');
+  } finally {
+    delete process.env.UPFUND_TRADENOMICS;
+  }
+});
+
 test('friendly 404s: pages get a page, the APIs keep JSON', async () => {
   const page = await ctx.app.inject({ method: 'GET', url: '/nowhere/<b>x</b>' });
   assert.equal(page.statusCode, 404);

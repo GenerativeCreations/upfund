@@ -21,6 +21,7 @@ import {
   signInOptions,
   signOut,
 } from '../approvals/passkey';
+import { createKey, listKeys, revokeKey } from '../approvals/agent-keys';
 import '../approvals/money-ops';
 import { withShell } from '../admin/shell';
 import { readFileSync } from 'node:fs';
@@ -80,13 +81,18 @@ export default async function approvalRoutes(app: FastifyInstance) {
   app.get('/api/admin/passkeys', owner, async () => ({ passkeys: listPasskeys(), recovery_codes_left: recoveryCodesLeft() }));
   app.post('/api/admin/passkeys/step-up', owner, async (req, reply) => {
     const purpose = String((req.body as { for?: string } | undefined)?.for ?? '');
-    if (!/^(add|codes|revoke:[\w-]{1,200})$/.test(purpose)) return reply.code(400).send({ error: 'purpose_required' });
+    if (!/^(add|codes|agent-key|revoke:[\w-]{1,200})$/.test(purpose)) return reply.code(400).send({ error: 'purpose_required' });
     return run(reply, () => assertionFor(`step-up:${purpose}`));
   });
   app.post('/api/admin/passkeys/options', owner, async (req, reply) => run(reply, () => addOptions(stepUpOf(req))));
   app.post('/api/admin/passkeys', owner, async (req, reply) => run(reply, () => add(req.body as RegistrationResponseJSON & { name?: string })));
   app.post('/api/admin/passkeys/:id/revoke', owner, async (req, reply) => run(reply, () => revoke(idOf(req), stepUpOf(req))));
   app.post('/api/admin/recovery-codes', owner, async (req, reply) => run(reply, () => regenerateCodes(stepUpOf(req))));
+
+  // Agent keys: made with a fresh passkey touch, taken back with one click. Never through /v1.
+  app.get('/api/admin/agent-keys', owner, async () => ({ keys: listKeys() }));
+  app.post('/api/admin/agent-keys', owner, async (req, reply) => run(reply, () => createKey((req.body as { name?: unknown } | null | undefined)?.name, stepUpOf(req))));
+  app.post('/api/admin/agent-keys/:id/revoke', owner, async (req, reply) => run(reply, () => revokeKey(idOf(req))));
 
   // Recovery: a one-time code enrols a new passkey and retires all the others. Browser only; the
   // codes were shown once and are stored only as hashes.

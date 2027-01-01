@@ -464,7 +464,7 @@ export interface FrontBoard {
  * the code lives (only when UPFUND_SOURCE_URL is set). Sign-in is one link in the bar. It says
  * "pledge" as something you can do here only when a rail is set up.
  */
-export function frontPage(o: { base: string; boards: FrontBoard[]; pledges: boolean; source: string | null }): string {
+export function frontPage(o: { base: string; boards: FrontBoard[]; pledges: boolean; source: string | null; tradenomics?: boolean }): string {
   const title = 'Upfund: pre-orders for features';
   const description = 'A public roadmap where people vote on features and pledge money toward them. Nobody is charged until the feature ships.';
   const code = (o.source ?? '').startsWith('https:') ? safeUrl(o.source) : null;
@@ -508,6 +508,12 @@ export function frontPage(o: { base: string; boards: FrontBoard[]; pledges: bool
     </ol>
     ${o.pledges ? '' : html`<p class="upf-note">Pledges aren’t switched on here yet. You can vote and suggest features${o.boards.length ? ' today' : ' once a board opens'}.</p>`}
   </section>
+  ${o.tradenomics
+    ? html`<section aria-labelledby="earn-h">
+    <h2 id="earn-h">Get paid to build</h2>
+    <p>A project can promise part of a feature’s pledges to whoever builds it. <a href="/tradenomics">See how Tradenomics works</a>.</p>
+  </section>`
+    : ''}
   ${code
     ? html`<section aria-labelledby="own-h">
     <h2 id="own-h">Run your own</h2>

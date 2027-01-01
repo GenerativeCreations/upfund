@@ -216,6 +216,55 @@ function renderAccount() {
       .then((r) => showCodes(r.recovery_codes))
       .catch((e) => msg(e.message, true)),
   );
+  const agents = el('ul', { class: 'list', id: 'agent-keys' });
+  const agentName = el('input', { id: 'agent-name', maxlength: '60', placeholder: 'Claude' });
+  const made = el('div', { class: 'note agent-made', id: 'agent-made', role: 'status', hidden: true });
+  const makeKey = el('button', { type: 'button', class: 'btn primary', id: 'agent-add', text: 'Make a key' });
+  makeKey.addEventListener('click', () =>
+    stepUp('agent-key')
+      .then((a) => api('POST', '/api/admin/agent-keys', { name: agentName.value.trim() || 'Claude', stepUp: a }))
+      .then((r) => {
+        msg('');
+        const copy = el('button', { type: 'button', class: 'btn', text: 'Copy key' });
+        copy.addEventListener('click', () => navigator.clipboard.writeText(r.key).then(() => (copy.textContent = 'Copied'), () => msg('Select the key and copy it.', true)));
+        made.textContent = '';
+        made.append(
+          el('p', { text: 'Your key, shown once. Copy it now and give it only to your agent.' }),
+          el('pre', { class: 'json', id: 'agent-key', text: r.key }),
+          el('p', {}, [copy]),
+          el('p', { class: 'muted small', text: 'In Claude Code, run this with your key in place of KEY:' }),
+          el('pre', { class: 'json', text: 'claude mcp add --transport http upfund ' + location.origin + '/mcp --header "Authorization: Bearer KEY"' }),
+        );
+        made.hidden = false;
+        agentName.value = '';
+        showAgents(r.keys);
+      })
+      .catch((e) => msg(e.message === 'too_many_keys' ? 'You have 20 keys, the most there can be. Take one back first.' : 'Could not make the key: ' + e.message, true)),
+  );
+  function showAgents(keys) {
+    agents.textContent = '';
+    for (const k of keys) {
+      const off = el('button', { type: 'button', class: 'btn danger small', text: 'Take back', 'aria-label': 'Take back ' + k.name });
+      off.addEventListener('click', () =>
+        api('POST', '/api/admin/agent-keys/' + encodeURIComponent(k.id) + '/revoke', {})
+          .then((r) => {
+            msg('“' + k.name + '” can no longer use Upfund.');
+            made.hidden = true;
+            made.textContent = '';
+            showAgents(r.keys);
+          })
+          .catch((e) => msg(e.message, true)),
+      );
+      agents.appendChild(
+        el('li', {}, [
+          el('div', { class: 'item-line' }, [el('span', { class: 'what' }, [el('strong', { text: k.name })]), off]),
+          el('div', { class: 'meta' }, [el('span', { text: 'made ' + whenLong(k.created_at) }), el('span', { text: k.last_used_at ? 'last used ' + ago(k.last_used_at) : 'never used' }), el('span', { text: 'ends in ' + k.hint })]),
+        ]),
+      );
+    }
+    if (!keys.length) agents.appendChild(el('li', { class: 'muted', text: 'No agent has a key.' }));
+  }
+  api('GET', '/api/admin/agent-keys').then((r) => showAgents(r.keys)).catch((e) => msg('Could not load your agent keys: ' + e.message, true));
   const wantsOut = params.get('signout') === '1';
   const signoutPanel = el('section', { class: 'panel' + (wantsOut ? ' alert' : ''), 'aria-labelledby': 'so-h' }, [
     el('h2', { class: 'panel-h', id: 'so-h', text: 'Sign out' }),
@@ -230,6 +279,14 @@ function renderAccount() {
       list,
       el('div', { class: 'field' }, [el('label', { class: 'label', for: 'key-name', text: 'Name for a new passkey' }), el('div', { class: 'row' }, [name, add])]),
       el('p', { class: 'muted small', text: 'Add one on each device you approve from, like your phone. Adding or removing one, or making new codes, asks your current passkey first.' }),
+    ]),
+    el('section', { class: 'panel', 'aria-labelledby': 'ak-h' }, [
+      el('h2', { class: 'panel-h', id: 'ak-h', text: 'Agent keys' }),
+      el('p', { text: 'Let an agent look after your boards. With a key it can add and edit boards and roadmap items, and hide things, without asking you. Anything about money still waits for your passkey.' }),
+      agents,
+      el('div', { class: 'field' }, [el('label', { class: 'label', for: 'agent-name', text: 'Which agent is it for?' }), el('div', { class: 'row' }, [agentName, makeKey])]),
+      made,
+      el('p', { class: 'muted small', text: 'Making a key asks for your passkey. Taking one back works at once. Everything an agent does is listed under activity.' }),
     ]),
     el('section', { class: 'panel', 'aria-labelledby': 'rc-h' }, [el('h2', { class: 'panel-h', id: 'rc-h', text: 'Recovery codes' }), left, codes, el('p', { class: 'muted small', text: 'New codes replace the old ones at once.' })]),
     wantsOut ? null : signoutPanel,

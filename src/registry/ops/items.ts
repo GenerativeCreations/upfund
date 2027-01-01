@@ -213,6 +213,7 @@ export const itemOps = [
     reversible: true,
     // Public text in the maintainer's voice: an agent's draft waits for one click (H3).
     approval: 'confirm',
+    keyRuns: () => true,
     http: { method: 'POST', path: '/v1/projects/{project}/items' },
     effect: (i) => `Adds a roadmap item to ${i.project}, shown publicly in the maintainer's voice: "${i.title}"`,
     run: (i) => ({ item: addRoadmapItem(i.project, { title: i.title, body: i.body, githubRepo: i.githubRepo, githubIssue: i.githubIssue }) }),
@@ -230,6 +231,7 @@ export const itemOps = [
     stakes: 'low',
     reversible: true,
     approval: 'confirm',
+    keyRuns: () => true,
     precheck: (i) => {
       if (i.title === undefined && i.body === undefined) throw new CoreError(400, 'nothing_to_update');
       needVetted(i.id);

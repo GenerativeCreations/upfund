@@ -56,7 +56,9 @@ is never stored, a restart replaces it, and it stops working once the first pass
 
 **The front page.** Once a passkey exists, `/` is a public page for visitors: what Upfund is, the
 open boards, and a **Sign in** link. While you are signed in, it takes you to `/admin` instead. Set
-`UPFUND_SOURCE_URL` to an https address to link the source code from it.
+`UPFUND_SOURCE_URL` to an https address to link the source code from it. Set
+`UPFUND_TRADENOMICS=1` to add `/tradenomics`, a page that explains a builder's share to builders, and
+link to it. That page has no accounts or payments of its own.
 
 **Your first project.** A new database is always empty. Click **+ new project** and pick one of
 three ways in:
@@ -203,7 +205,30 @@ failed and 2 for a usage error.
 **MCP.** `upfund mcp` runs an MCP server on stdio with one tool per operation your agent may call
 (`items.search` is `items_search`). Without a token, only public tools work.
 
-**What the agent can and can't do.** It can tidy the board at once: hide, flag, unpromote, restore
+**Connect an agent to your server.** The deployment speaks MCP itself, at `<PUBLIC_URL>/mcp`, so the
+agent needs no copy of this repo. In the admin, open **Account → Agent keys**, make a key (it asks for
+your passkey and is shown once), then in Claude Code:
+
+```bash
+claude mcp add --transport http "upfund" https://fund.example.com/mcp --header "Authorization: Bearer <key>"
+```
+
+It lists the tools for boards, roadmap items, requests and approvals. Add `?tools=all` to the address for every
+operation an agent may call. Take a key back on the same page; it stops working at once. Using a
+recovery code takes back every key. The CLI takes a key too, as `UPFUND_TOKEN`.
+
+| With an agent key | What happens |
+|---|---|
+| Add a board; rename it or change its description; bring an archived one back | Runs at once |
+| Add a roadmap item, or edit one that isn't priced yet | Runs at once |
+| Hide, flag, unpromote, restore | Runs at once |
+| Change a board's website or repository link, name a repo GitHub doesn't show publicly, archive a board | Waits for your click |
+| Promote, adopt or merge a request (a stranger's words become yours) | Waits for your click |
+| Price, ship, decline, or anything else about money | Waits for your passkey |
+
+A key makes at most 200 of the board and item changes in a day; after that they wait for your click.
+
+**What an agent with `UPFUND_TRIAGE_TOKEN` can and can't do.** It can tidy the board at once: hide, flag, unpromote, restore
 and keep separate. Anything else it **proposes**, and the proposal waits for you. Promoting,
 adopting, merging and public text wait for one click. Anything that moves money waits for your
 passkey. No token, CLI command or MCP tool can approve anything.
@@ -404,6 +429,7 @@ To try it with a real Stripe test key, turn on Connect in your Stripe test accou
 |---|---|---|
 | Anyone | the public board, `/p/<slug>` | Request, vote, comment, pledge, and cancel their own pledge through its manage link. |
 | Your agent | `UPFUND_TRIAGE_TOKEN`, through `/v1`, the CLI and MCP | Tidy the board at once; propose everything else. |
+| An agent with a key | a key from **Account → Agent keys**, through `/mcp`, `/v1` and the CLI | The same, and add and edit boards and unpriced roadmap items at once. |
 | You, the maintainer | a passkey, at `/admin/approve` | Everything, and the only one who approves money. |
 
 - **Money moves only on a passkey approval** tied to the exact operation. An approval shows the

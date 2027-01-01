@@ -63,6 +63,10 @@ export function logOp(e: { op: string; actor: string; client: string; outcome: s
   );
 }
 
+/** How many of these operations an actor has run since a time. */
+export const runsSince = (actor: string, ops: string[], since: Date) =>
+  Number((db.prepare(`SELECT COUNT(*) AS n FROM op_log WHERE actor = ? AND outcome = 'done' AND created_at >= ? AND op IN (${ops.map(() => '?').join(', ')})`).get(actor, nowIso(since), ...ops) as { n: number }).n);
+
 export const activity = (f: { projectId?: string; limit?: number } = {}) =>
   db
     .prepare(`SELECT op, actor, client, outcome, project_id, item_id, approval_id, error, created_at FROM op_log ${f.projectId ? 'WHERE project_id = ?' : ''} ORDER BY created_at DESC, seq DESC LIMIT ?`)

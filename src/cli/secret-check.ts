@@ -26,6 +26,7 @@ const PATTERNS: [string, RegExp][] = [
   ['a Stripe webhook secret', /\bwhsec_[A-Za-z0-9]{8,}/],
   ['a bearer credential', /\bBearer\s+[A-Za-z0-9._~+/=-]{16,}/],
   ['a GitHub token', /\b(ghp|gho|ghs|ghu|github_pat)_[A-Za-z0-9_]{16,}/],
+  ['an Upfund agent key', /\bupf_agent_[A-Za-z0-9_-]{16,}/],
   ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
   ['a secret-looking assignment', /(secret|token|api[_-]?key|password|passphrase)["']?\s*[:=]\s*["']?[A-Za-z0-9_\-+/=]{16,}/i],
 ];

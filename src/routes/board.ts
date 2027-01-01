@@ -29,6 +29,7 @@ import { badge, cardSvg, rowSvg, type Theme } from '../render/card';
 import { boardData, cardData, ensureNumbers, itemData, projectBySlug, shown, VETTED_SQL, type Difference } from '../render/data';
 import { boardPage, embedPage, frontPage, itemPage, notFoundPage, privacyPage, themeCss, type FrontBoard, type PageContext } from '../render/pages';
 import { projectDisplay } from '../render/settings';
+import { tradenomicsPage } from '../render/tradenomics';
 import { shareCents, shareOf } from '../claims/share';
 import { publicClaims } from '../claims/store';
 import { linkOfFeature, settingsOf, trackerRepo } from '../trackers/store';
@@ -202,6 +203,8 @@ export async function submitRequest(slug: string, input: SubmitInput, v: Visitor
 const pub = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public');
 // The browser build of the same library the server verifies with, resolved through its package exports.
 const altcha = dirname(fileURLToPath(import.meta.resolve('altcha-lib/v1')));
+
+const tradenomicsOn = () => process.env.UPFUND_TRADENOMICS?.trim() === '1';
 
 /** Where canonical and social links point: PUBLIC_URL, or (in development) this request's origin. */
 function siteBase(req: FastifyRequest) {
@@ -425,8 +428,15 @@ export default async function boardRoutes(app: FastifyInstance) {
     reply.header('vary', 'cookie');
     if (!hasPasskey() || sessionValid(cookie(req, SESSION_COOKIE))) return reply.header('cache-control', 'no-store').redirect('/admin', 302);
     const boards = listProjects().projects as unknown as FrontBoard[];
-    return sendPage(reply, 200, frontPage({ base: siteBase(req), boards, pledges: configuredRails().length > 0, source: process.env.UPFUND_SOURCE_URL?.trim() || null }));
+    return sendPage(reply, 200, frontPage({ base: siteBase(req), boards, pledges: configuredRails().length > 0, source: process.env.UPFUND_SOURCE_URL?.trim() || null, tradenomics: tradenomicsOn() }));
   });
+  // What paid builds are, for builders. Only where the server turns it on (UPFUND_TRADENOMICS=1).
+  app.get('/tradenomics', async (req, reply) => {
+    if (!tradenomicsOn()) return sendPage(reply, 404, notFoundPage('There is no page at this address.', '/tradenomics'));
+    return sendPage(reply, 200, tradenomicsPage({ base: siteBase(req), boards: listProjects().projects.length > 0, pledges: configuredRails().length > 0, source: process.env.UPFUND_SOURCE_URL?.trim() || null }));
+  });
+  for (const [file, type] of [['tradenomics.css', 'text/css; charset=utf-8'], ['tradenomics.js', 'text/javascript; charset=utf-8'], ['instrument-sans.woff2', 'font/woff2']] as const)
+    app.get(`/${file}`, async (_req, reply) => reply.header('content-type', type).header('cache-control', file.endsWith('.woff2') ? 'public, max-age=2592000' : 'no-cache').send(readFileSync(join(pub, file))));
   app.get('/p/:slug', async (req, reply) => {
     const r = boardHtml(param(req, 'slug'), pageContext(req));
     return sendPage(reply, r.status, r.html);

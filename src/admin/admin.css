@@ -528,3 +528,4 @@ table.grid td.demand-item { min-width: 14em; overflow-wrap: anywhere; }
 table.grid td.n + td.n, table.grid th.n + th.n { padding-left: 4px; }
 @media (max-width: 600px) { table.grid td.demand-item { min-width: 9em; } }
 #pay-next { margin-top: 1rem; }
+.agent-made { margin: var(--s3) 0; }

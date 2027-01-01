@@ -1,11 +1,14 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { keyFor } from './approvals/agent-keys';
 import { relyingParty, SESSION_COOKIE, sessionValid } from './approvals/passkey';
 
 /**
  * Who is calling the maintainer's surface:
  *   triage  UPFUND_TRIAGE_TOKEN as a Bearer token: an agent or script. It can tidy the board and
  *           *propose* anything else; it can never approve (src/approvals).
+ *           An agent key the maintainer made (approvals/agent-keys.ts) is triage too, and also runs
+ *           the registry's `keyRuns` operations without a confirm.
  *   owner   a session cookie created only by the maintainer's passkey (/admin). It can do what
  *           triage can, read funders' details, and decide approvals.
  * No token is an owner, and there is no money token: a secret shorter than 20 characters counts as
@@ -35,15 +38,16 @@ function ownerSession(req: FastifyRequest) {
   return req.method === 'GET' || !origin || origin === relyingParty().origin;
 }
 
-export function scopeOf(req: FastifyRequest): Scope | null {
-  if (ownerSession(req)) return 'owner';
+/** Who a request is: their scope, the actor recorded on proposals and in the log, and whether it came with an agent key. */
+export function callerOf(req: FastifyRequest): { scope: Scope; actor: string; key?: true } | null {
+  if (ownerSession(req)) return { scope: 'owner', actor: 'maintainer (passkey session)' };
   const got = /^Bearer\s+(.+)$/i.exec(String(req.headers.authorization ?? ''))?.[1]?.trim() ?? '';
   const want = triageToken();
-  return got && want && timingSafeEqual(digest(got), digest(want)) ? 'triage' : null;
+  if (got && want && timingSafeEqual(digest(got), digest(want))) return { scope: 'triage', actor: 'triage token' };
+  const key = got ? keyFor(got) : null;
+  return key ? { scope: 'triage', actor: key.actor, key: true } : null;
 }
-
-/** The actor recorded on proposals and in the log. */
-export const actorOf = (req: FastifyRequest) => (scopeOf(req) === 'owner' ? 'maintainer (passkey session)' : 'triage token');
+export const scopeOf = (req: FastifyRequest): Scope | null => callerOf(req)?.scope ?? null;
 
 export const requireScope = (scope: Scope) => async (req: FastifyRequest, reply: FastifyReply) => {
   const has = scopeOf(req);

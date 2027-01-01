@@ -16,6 +16,8 @@ export interface OpDescription {
   scope: 'public' | 'triage' | 'money';
   approval: 'none' | 'confirm' | 'passkey';
   approvalDependsOnInput: boolean;
+  /** An agent key runs it without the confirm. Absent on an older server. */
+  keyRuns?: boolean;
   ownerOnly: boolean;
   surfaces: string[];
   http: { method: 'GET' | 'POST' | 'PUT' | 'DELETE'; path: string };

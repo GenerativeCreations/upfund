@@ -17,6 +17,7 @@ import { configuredRails, pledgesEnabled, registerRailsFromEnv } from './rails';
 import { registerStored } from './payments/stripe-setup';
 import remixRoutes from './remixes/routes';
 import { insideRequest } from './registry/ops/board';
+import mcpRoutes from './mcp/http';
 import registryRoutes from './registry/rest';
 import adminRoutes from './admin/routes';
 import { instanceId } from './pledges/lease';
@@ -116,6 +117,7 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
   await app.register(remixRoutes);
   // /v1: every operation from the one registry (REST + OpenAPI; the CLI and MCP call these).
   await app.register(registryRoutes);
+  await app.register(mcpRoutes);
   await app.register(adminRoutes);
 
   // An unknown page is a page that says so; the APIs keep answering JSON.

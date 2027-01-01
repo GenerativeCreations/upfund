@@ -50,6 +50,8 @@ export type Entity =
 export interface Principal {
   kind: 'public' | 'agent' | 'owner';
   name: string;
+  /** An agent with a key the maintainer made: it runs `keyRuns` ops without the confirm. */
+  key?: boolean;
 }
 
 export interface OpContext {
@@ -82,6 +84,12 @@ export interface OpDef<I extends TObject = TObject> {
   /** The highest tier this op can need. With `tier`, the actual tier depends on the input. */
   approval: Approval;
   tier?: (input: Static<I>) => Approval;
+  /**
+   * An agent key may run this confirm-tier op at once, for these inputs. Only for work on boards and
+   * listings that can be undone. Never for money, a link on a board people already trust, a private
+   * repo's name, or turning a stranger's words into the maintainer's: those wait for the person.
+   */
+  keyRuns?: (input: Static<I>) => boolean;
   /**
    * The approvable in Lane A's queue (`src/approvals`) this op proposes into, and how this op's
    * input maps to that approvable's input. A confirm-tier op without one is registered into the
@@ -128,6 +136,9 @@ export const maxTier = (...tiers: Approval[]): Approval => ORDER[Math.max(...tie
 
 /** The tier this call needs. */
 export const tierFor = (op: AnyOp, input: unknown): Approval => (op.tier ? op.tier(input as never) : op.approval);
+
+/** May an agent key run this op (for some input) without a confirm? Never a money op or a passkey one, whatever it says. */
+export const keyCanRun = (op: AnyOp) => Boolean(op.keyRuns) && op.approval === 'confirm' && op.scope === 'triage' && !op.approvable && !op.ownerOnly;
 
 /** Surfaces an op is generated into. The approve step is never one of them (C1). */
 export const generatedInto = (op: AnyOp) => (op.ownerOnly ? (['rest'] as const) : (['rest', 'cli', 'mcp'] as const));

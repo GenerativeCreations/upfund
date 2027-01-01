@@ -13,7 +13,7 @@ import { publicBase } from '../routes/pledges';
 import { allOps } from './catalog';
 import { describeOp, openApi } from './describe';
 import { invoke, setApp } from './invoke';
-import type { AnyOp, OpContext } from './op';
+import { type AnyOp, keyCanRun, type OpContext } from './op';
 import { clientOf, principalOf } from './principal';
 
 export function contextOf(req: FastifyRequest, app: FastifyInstance): OpContext {
@@ -74,7 +74,7 @@ export default async function registryRoutes(app: FastifyInstance) {
       principal: p.kind,
       name: p.name,
       can: {
-        run: p.kind === 'public' ? 'public operations' : p.kind === 'agent' ? "public operations, and triage operations whose tier is 'none'" : "every operation that isn't a money operation",
+        run: p.kind === 'public' ? 'public operations' : p.kind === 'agent' ? `public operations, and triage operations whose tier is 'none'${p.key ? `; and, without a confirm, ${allOps().filter(keyCanRun).map((o) => o.name).join(', ')} (some inputs still wait)` : ''}` : "every operation that isn't a money operation",
         propose: p.kind === 'public' ? 'nothing' : p.kind === 'agent' ? 'confirm-tier operations, and every money operation' : 'every money operation',
         decide: p.kind === 'owner' ? 'approvals, on the approval page (money needs a fresh passkey assertion)' : 'nothing, ever',
       },

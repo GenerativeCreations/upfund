@@ -303,7 +303,7 @@ export async function recoverOptions(code: string) {
 
 /**
  * The new passkey replaces every other one (a lost phone may be in someone else's hands), every
- * session ends, and a fresh set of codes is shown once.
+ * session ends, every agent key stops working, and a fresh set of codes is shown once.
  */
 export async function recover(code: string, response: RegistrationResponseJSON & { name?: string }) {
   const hash = unusedCode(code);
@@ -314,6 +314,8 @@ export async function recover(code: string, response: RegistrationResponseJSON &
     }
     db.prepare('DELETE FROM passkeys').run();
     db.prepare('DELETE FROM admin_sessions').run();
+    // Whoever has the lost device may have made agent keys with it.
+    db.prepare("UPDATE agent_keys SET revoked_at = ? WHERE revoked_at IS NULL").run(iso(new Date()));
     insertPasskey(credential, response.name ?? 'recovered passkey');
     return newRecoveryCodes();
   });

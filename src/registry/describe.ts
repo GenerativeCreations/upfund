@@ -2,7 +2,7 @@
  * The registry, described: `GET /v1/ops` (capability discovery: the CLI and MCP server build
  * themselves from it) and the OpenAPI document. Both are generated; neither is written by hand.
  */
-import { type AnyOp, cliWords, generatedInto, mcpName, pathParams } from './op';
+import { type AnyOp, cliWords, generatedInto, keyCanRun, mcpName, pathParams } from './op';
 
 const plain = (schema: unknown) => JSON.parse(JSON.stringify(schema)) as Record<string, any>;
 
@@ -26,6 +26,8 @@ export function describeOp(op: AnyOp) {
     reversible: op.reversible,
     approval: op.approval,
     approvalDependsOnInput: Boolean(op.tier),
+    /** An agent key runs it at once, at least for some inputs. */
+    keyRuns: keyCanRun(op),
     ownerOnly: Boolean(op.ownerOnly),
     surfaces: [...generatedInto(op)],
     http: op.http,

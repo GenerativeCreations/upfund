@@ -11,8 +11,8 @@ import { relyingParty } from '../approvals/passkey';
 import { CoreError } from '../core';
 import { db } from '../db';
 import { markUntrusted } from './untrusted';
-import { type AnyOp, type Approval, type OpContext, tierFor } from './op';
-import { canonical, logOp } from './store';
+import { type AnyOp, type Approval, keyCanRun, type OpContext, tierFor } from './op';
+import { canonical, logOp, runsSince } from './store';
 
 // ─── The catalog, by name ─────────────────────────────────────────────────────────────────────
 
@@ -150,6 +150,13 @@ const waitingNote = (a: ProposedApproval) =>
     ? `Parked for the maintainer, who approves it with a passkey in their Upfund admin (${a.url}). No token, CLI command or tool can approve it. Check its status with approvals.get ${a.id}.`
     : `Parked for the maintainer's one-click confirm in their Upfund admin (${a.url}). An agent can't confirm it. Check its status with approvals.get ${a.id}.`;
 
+/**
+ * How many board and listing changes one key makes in a day without a click. Far more than looking
+ * after boards takes; it bounds the mess from a stolen key or an agent in a loop. Past it, they wait.
+ */
+export const KEY_DAILY = 200;
+const underKeyLimit = (actor: string) => runsSince(actor, allOps().filter(keyCanRun).map((o) => o.name), new Date(Date.now() - 86_400_000)) < KEY_DAILY;
+
 // ─── Invoke ───────────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -165,7 +172,8 @@ export async function invoke(op: AnyOp, raw: unknown, ctx: OpContext, client = '
   const tier: Approval = tierFor(op, input);
   // Lane A's money operations always wait, even for the owner (C1: no direct path to money).
   // Confirm-tier ops wait for an agent; the owner's own click in /admin is the confirm.
-  const parks = Boolean(op.approvable) || tier === 'passkey' || (tier === 'confirm' && ctx.principal.kind !== 'owner');
+  const byKey = tier === 'confirm' && ctx.principal.key === true && keyCanRun(op) && op.keyRuns!(input as never) && underKeyLimit(ctx.principal.name);
+  const parks = Boolean(op.approvable) || tier === 'passkey' || (tier === 'confirm' && ctx.principal.kind !== 'owner' && !byKey);
   const { itemId, projectId } = subjectOf(op, input);
   const write = op.verb !== 'read';
 

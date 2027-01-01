@@ -10,8 +10,9 @@ doesn't cover them.
 Railway already tells the server its address, where its volume is and who is visiting, so there is
 one secret to set.
 
-1. **New Project → Deploy from GitHub repo**, and pick this repo. Its first deploy stops, and its log
-   says what is missing: the next three steps.
+1. Fork [GenerativeCreations/upfund](https://github.com/GenerativeCreations/upfund) on GitHub. In
+   Railway, **New Project → Deploy from GitHub repo**, and pick your fork. Its first deploy stops, and
+   its log says what is missing: the next three steps.
 2. **Attach a volume**: right-click the service → Attach Volume, mount path **`/app/data`**. The
    database lives there. Without it every redeploy would start empty, so the server refuses to start.
 3. **Generate a domain**: Settings → Networking, target port **8080**. Using your own domain? Add it
@@ -32,9 +33,8 @@ Check it from outside with `curl <your address>/api/health`: it shows `"ok":true
 
 ## One-click template
 
-A Railway template does steps 1 to 4 for whoever deploys it. Publishing one waits for this repo to be
-public: until then only people with access to it could use the button. To make it, from a working
-deployment:
+A Railway template does steps 1 to 4 for whoever deploys it. There isn't one yet. To make it, from a
+working deployment of the public repository (a template can only build what everyone can read):
 
 1. Project Settings → **Generate Template from Project**.
 2. Check the service has its volume at `/app/data` and a public domain on port 8080. Railway's docs
@@ -65,6 +65,9 @@ Set by the Dockerfile, no need to add: `NODE_ENV=production`, `HOST=0.0.0.0`.
 
 **For your agent.**
 
+Nothing to set: make a key in the admin under **Account → Agent keys**, and the agent connects to
+`<your address>/mcp`. The token below is the older way, for an agent that should only propose.
+
 | Variable | Value |
 |---|---|
 | `UPFUND_TRIAGE_TOKEN` | At least 20 characters: `openssl rand -hex 24`. The agent's Bearer token for `/v1`. It can propose money operations but never approve one. |
@@ -93,6 +96,7 @@ Test and live rails side by side (one test, one live) turn pledges off until the
 |---|---|---|
 | `CORS_ORIGINS` | `*` | Comma-separated origins allowed to call the API from a browser. |
 | `TRUST_PROXY` | unset | Fastify's `trustProxy` for `X-Forwarded-*` (`true`, or addresses/CIDRs; a number of hops is refused). Only when a proxy you control overwrites `X-Forwarded-For`. |
+| `UPFUND_SOURCE_URL` | unset | An https link to this deployment's public source code, shown on the front page. |
 | `RATE_LIMIT_MAX`, `RATE_LIMIT_WINDOW` | `120`, `1 minute` | The global per-client rate limit. |
 | `JEV_API_KEY`, `JEV_DAILY_CALLS` | unset, `1000` | A Jev key for the duplicate judge and label suggestions, and its daily call cap. Without a key, label suggestions fall back to shared words. |
 

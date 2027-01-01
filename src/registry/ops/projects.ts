@@ -126,6 +126,8 @@ export const projectOps = [
     reversible: false,
     // A new public surface under the maintainer's name: an agent may ask, the maintainer confirms.
     approval: 'confirm',
+    // A repo GitHub doesn't show publicly needs the maintainer's own yes: its name would become public.
+    keyRuns: (i) => !i.confirmPrivate,
     prepare: (i) => checkLink(i.repoUrl),
     precheck: (i) => {
       notReserved(i.slug);
@@ -182,6 +184,8 @@ export const projectOps = [
     stakes: 'low',
     reversible: true,
     approval: 'confirm',
+    // A board's links are where its visitors and funders are sent: changing one waits.
+    keyRuns: (i) => i.repoUrl === undefined && i.siteUrl === undefined,
     prepare: (i) => checkLink(i.repoUrl),
     precheck: (i) => {
       projectBySlug(i.project);
@@ -255,6 +259,7 @@ export const projectOps = [
     stakes: 'low',
     reversible: true,
     approval: 'confirm',
+    keyRuns: () => true,
     precheck: (i) => {
       projectBySlug(i.project);
       if (!archivedAt(i.project)) throw new CoreError(409, 'not_archived');
