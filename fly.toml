@@ -1,0 +1,53 @@
+# fly.toml — `fly launch --no-deploy` to create the app, then `fly deploy`.
+# Set secrets first:  fly secrets set UPFUND_SECRET=$(openssl rand -hex 32) \
+#   UPFUND_TRIAGE_TOKEN=... STRIPE_SECRET_KEY=rk_test_... STRIPE_WEBHOOK_SECRET=whsec_...
+# Passkeys (WebAuthn) need HTTPS: the admin and approvals work only on the https PUBLIC_URL below.
+app = "upfund"
+primary_region = "sjc"
+
+# On a stop or a deploy the server finishes what it is doing (a ship mid-charge) and frees the
+# database before it exits. Fly's default of 5 seconds is too short for that.
+kill_signal = "SIGTERM"
+kill_timeout = 60
+
+[build]
+
+[env]
+  PORT = "8080"
+  # upfund binds 127.0.0.1 by default; Fly Proxy reaches the machine from outside it.
+  HOST = "0.0.0.0"
+  # Where pledge checkout returns to (this service's hosted /pledge/done page).
+  PUBLIC_URL = "https://upfund.fly.dev"
+  # upfund is embeddable on ANY site, so allow all origins ("*" → reflect origin).
+  # The maintainer endpoints need UPFUND_TRIAGE_TOKEN or the maintainer's passkey session, so this is safe. Tighten to
+  # a comma-separated allowlist later if you ever want to lock it to your domains.
+  CORS_ORIGINS = "*"
+  # Client IP for rate limiting / vote dedupe comes from Fly Proxy's header, not the TCP peer
+  # (which is always fly-proxy) and not the client-settable X-Forwarded-For. The app already
+  # defaults to this when FLY_APP_NAME is present; set explicitly so it's visible here.
+  CLIENT_IP_HEADER = "fly-client-ip"
+  # A file of its own on the volume. The version before v1 kept its data in hub.sqlite, which v1 would
+  # upgrade in place, publishing that version's example requests and links. That file stays as it was.
+  UPFUND_DB_PATH = "/app/data/upfund-v1.sqlite"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  # ONE machine: each Fly machine gets its own volume, i.e. its own database, and the money engine
+  # is only safe with a single writer (security M4). Never `fly scale count 2`.
+
+  # A deploy that can't start (a missing secret, for example) fails here instead of looking fine.
+  [[http_service.checks]]
+    grace_period = "20s"
+    interval = "30s"
+    method = "GET"
+    timeout = "5s"
+    path = "/api/health"
+
+# Persist the SQLite database across deploys/restarts.
+[mounts]
+  source = "upfund_data"
+  destination = "/app/data"

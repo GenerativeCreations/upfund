@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Your pledge</title>
+  <link rel="stylesheet" href="/upfund.css" />
+</head>
+<body>
+  <main class="wrap">
+    <div class="card" id="box" role="status"><p class="muted">Loading your pledge…</p></div>
+    <p class="center"><a id="back" href="/">Back to the board</a></p>
+  </main>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var id = q.get('pledge'), token = q.get('t');
+      var box = document.getElementById('box');
+      var usd = function (c) { return '$' + (c / 100).toFixed(c % 100 ? 2 : 0); };
+      var day = function (iso) { return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+      var WORDS = {
+        pending: 'Not saved yet: the checkout wasn’t finished.',
+        active: 'Saved. Nothing has been charged.',
+        charging: 'The feature shipped and you are being charged.',
+        action_required: 'The feature shipped, but the charge needs you: check your email for the payment link.',
+        collected: 'The feature shipped and your pledge was charged, once.',
+        unpaid: 'The feature shipped, but the payment wasn’t completed in time. Nothing more will be charged.',
+        released: 'Released. Nothing was charged, and nothing will be.',
+        canceled: 'Canceled before a card was saved. Nothing was charged.',
+        disputed: 'This payment is disputed.',
+        refunded: 'This payment was refunded.',
+        promised: 'Promised. Nothing is invoiced unless the feature ships.',
+        invoicing: 'The feature shipped; your invoice is being sent.',
+        invoiced: 'The feature shipped and your invoice was sent. Check the billing email.'
+      };
+      function el(tag, text, cls) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; }
+      function show(p) {
+        box.textContent = '';
+        document.getElementById('back').href = '/p/' + encodeURIComponent(p.project_slug);
+        box.appendChild(el('p', 'Your pledge', 'eyebrow'));
+        box.appendChild(el('h1', usd(p.amount_cents) + ' toward “' + p.feature_title + '”'));
+        if (p.collect_by === 'invoice') box.appendChild(el('p', 'A company promise, paid by invoice.', 'muted'));
+        box.appendChild(el('p', WORDS[p.status] || p.status));
+        if (p.status === 'active') {
+          box.appendChild(el('p', 'It is charged once only if the feature ships with a public link by ' + day(p.deadline_at) + '.', 'muted'));
+        }
+        if (p.status === 'promised') {
+          box.appendChild(el('p', 'An invoice is sent only if the feature ships with a public link by ' + day(p.deadline_at) + '.', 'muted'));
+        }
+        if ((p.status === 'active' || p.status === 'pending' || p.status === 'promised') && token) {
+          var b = el('button', p.status === 'promised' ? 'Withdraw my promise' : 'Cancel my pledge');
+          b.type = 'button';
+          b.addEventListener('click', function () {
+            if (!confirm(p.status === 'promised' ? 'Withdraw this promise? Nothing will ever be invoiced for it.' : 'Cancel this pledge? Nothing will ever be charged for it.')) return;
+            b.disabled = true;
+            fetch('/api/pledges/' + encodeURIComponent(id) + '/cancel', {
+              method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: token })
+            }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+              .then(function (x) {
+                if (!x.ok) { b.disabled = false; box.appendChild(el('p', x.j.error === 'too_late' ? 'Too late: the charge has already started.' : 'Could not cancel (' + (x.j.error || 'error') + ').', 'note')); return; }
+                load();
+              })
+              .catch(function () { b.disabled = false; box.appendChild(el('p', 'We could not reach the server. Check your connection and try again.', 'note')); });
+          });
+          box.appendChild(b);
+        }
+      }
+      function load() {
+        fetch('/api/pledges/' + encodeURIComponent(id || '')).then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (j) { if (j && j.pledge) show(j.pledge); else { box.textContent = ''; box.appendChild(el('p', 'We have no pledge with that reference.')); } });
+      }
+      load();
+    })();
+  </script>
+</body>
+</html>

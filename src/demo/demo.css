@@ -1,0 +1,15 @@
+/* The demo banner (served only by the demo process). Loud on purpose: nothing here is real. */
+.upfund-demo-banner {
+  display: block;
+  position: relative;
+  z-index: 2147483000;
+  margin: 0;
+  padding: 8px 16px;
+  background: repeating-linear-gradient(-45deg, #ffd400 0 18px, #ffc400 18px 36px);
+  color: #111;
+  border-bottom: 3px solid #111;
+  font: 600 14px/1.45 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  text-align: center;
+  letter-spacing: .01em;
+}
+.upfund-demo-banner strong { font-weight: 800; letter-spacing: .08em; }

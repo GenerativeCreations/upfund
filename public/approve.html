@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Approvals · Upfund</title>
+  <link rel="stylesheet" href="/admin/admin.css" />
+  <script type="module" src="/admin/approve.js"></script>
+</head>
+<body class="term approve">
+  <a class="skip" href="#main">Skip to content</a>
+  <!--shell-->
+
+  <main class="solo" id="main" tabindex="-1">
+    <pre class="wordmark" id="wordmark" aria-hidden="true" hidden>              __                 _
+ _  _  _ __  / _| _  _  _ _   __| |
+| || || '_ \|  _|| || || ' \ / _` |
+ \_,_|| .__/|_|   \_,_||_||_|\__,_|
+      |_|</pre>
+
+    <p id="msg" class="note" role="status" hidden></p>
+
+    <section id="enrol" class="panel" aria-labelledby="enrol-h" hidden>
+      <h1 class="panel-h" id="enrol-h">Set up your passkey</h1>
+      <p>Welcome to Upfund. Your passkey is how you sign in and approve anything that moves money. It stays on your device (Touch ID, Windows Hello, your phone or a password manager).</p>
+      <form id="enrol-form" class="form" autocomplete="off">
+        <div class="field">
+          <label class="label" for="enrol-secret">Setup code</label>
+          <input id="enrol-secret" name="secret" type="password" autocomplete="off" required />
+          <span class="help">The one-time code the server printed in its log when it started (locally in the terminal running <code>pnpm dev</code>; on Fly, <code>fly logs</code>). A restart prints a new one.</span>
+        </div>
+        <div class="field">
+          <label class="label" for="enrol-name">Name for this passkey</label>
+          <input id="enrol-name" name="name" maxlength="60" />
+          <span class="help">So you can tell your passkeys apart later.</span>
+        </div>
+        <div><button class="btn primary big" type="submit">Create passkey</button></div>
+      </form>
+    </section>
+
+    <section id="codes" class="panel" aria-labelledby="codes-h" hidden>
+      <h1 class="panel-h" id="codes-h">Save your recovery codes</h1>
+      <p>Shown once. Keep them somewhere safe and offline, not in your repo. Each one can set up a new passkey if you lose all of yours; using one retires every other passkey.</p>
+      <pre id="codes-list" class="codes"></pre>
+      <button id="codes-done" class="btn primary big" type="button">I have saved them</button>
+    </section>
+
+    <section id="signin" class="panel" aria-labelledby="signin-h" hidden>
+      <h1 class="panel-h" id="signin-h">Sign in</h1>
+      <p>With any passkey you set up: this device, your phone (scan the code your browser shows), a password manager or a hardware key.</p>
+      <p><button id="signin-btn" class="btn primary big" type="button">Sign in with passkey</button></p>
+      <details>
+        <summary>Lost every passkey?</summary>
+        <form id="recover-form" class="form">
+          <div class="field"><label class="label" for="recover-code">Recovery code</label><input id="recover-code" name="code" autocomplete="off" required /></div>
+          <div class="field"><label class="label" for="recover-name">Name for the new passkey</label><input id="recover-name" name="name" maxlength="60" /></div>
+          <div><button class="btn" type="submit">Set up a new passkey</button></div>
+        </form>
+      </details>
+    </section>
+
+    <section id="detail" hidden></section>
+    <section id="queue" hidden></section>
+    <section id="account" hidden></section>
+  </main>
+</body>
+</html>

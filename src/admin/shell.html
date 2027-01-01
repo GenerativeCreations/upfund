@@ -1,0 +1,64 @@
+  <header class="top" id="top" hidden>
+    <div class="top-in">
+      <div class="top-row">
+        <a class="brand" id="brand" href="/admin#/" aria-keyshortcuts="0" title="Home (0)"><span class="key" aria-hidden="true">[0]</span> upfund</a>
+        <div class="proj">
+        <div class="switch" id="switch">
+          <button type="button" class="btn switch-btn" id="switch-btn" aria-haspopup="true" aria-expanded="false" aria-controls="switch-menu" aria-keyshortcuts="/">
+            <span class="lbl">project</span> <span class="name" id="switch-name">…</span> <span aria-hidden="true">▾</span>
+          </button>
+          <div class="menu" id="switch-menu" hidden>
+            <label class="sr" for="switch-filter">Find a project</label>
+            <input id="switch-filter" type="search" placeholder="Find a project…" autocomplete="off" />
+            <ul id="switch-list"></ul>
+            <div class="switch-archived" id="switch-archived" hidden><input type="checkbox" id="switch-archived-box" /><label for="switch-archived-box" id="switch-archived-label">show archived</label></div>
+            <div class="sep"></div>
+            <a class="opt" id="switch-new" href="/admin#/new">+ New project</a>
+          </div>
+        </div>
+        <a class="btn new-project" id="new-project-btn" href="/admin#/new" title="New project" aria-label="New project"><span aria-hidden="true">+</span><span class="np-label" aria-hidden="true">new project</span></a>
+        </div>
+        <div class="top-tools">
+          <button type="button" class="btn ghost" id="help-btn" aria-keyshortcuts="?" title="Keyboard shortcuts (?)"><span aria-hidden="true">?</span><span class="sr">Keyboard shortcuts</span></button>
+          <div class="switch">
+            <button type="button" class="btn ghost" id="account-btn" aria-haspopup="true" aria-expanded="false" aria-controls="account-menu">account <span aria-hidden="true">▾</span></button>
+            <div class="menu right" id="account-menu" hidden>
+              <a class="opt" href="/admin/account">Passkeys and recovery codes</a>
+              <a class="opt" href="/admin/approve">All approvals</a>
+              <a class="opt" href="/admin/payments">Payments (Stripe)</a>
+              <a class="opt" href="/admin/remixes">Remix sales (test)</a>
+              <div class="sep"></div>
+              <a class="opt" href="/admin/account?signout=1">Sign out</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cmdbar" id="cmdbar">
+        <nav class="nav" aria-label="Sections" id="nav">
+          <a data-section="inbox" aria-keyshortcuts="1"><span class="key" aria-hidden="true">[1]</span> inbox <span class="badge zero" id="inbox-badge" aria-label="nothing waiting">0</span></a>
+          <a data-section="board" aria-keyshortcuts="2"><span class="key" aria-hidden="true">[2]</span> board</a>
+          <a data-section="money" aria-keyshortcuts="3"><span class="key" aria-hidden="true">[3]</span> money</a>
+          <a data-section="settings" aria-keyshortcuts="4"><span class="key" aria-hidden="true">[4]</span> settings</a>
+          <a data-section="activity" aria-keyshortcuts="5"><span class="key" aria-hidden="true">[5]</span> activity</a>
+          <a data-section="approvals" href="/admin/approve" aria-keyshortcuts="6"><span class="key" aria-hidden="true">[6]</span> <span class="all">all </span>approvals</a>
+        </nav>
+        <div class="nav-end"><a class="btn ghost" id="public-link" target="_blank" rel="noopener">public board ↗</a></div>
+      </div>
+    </div>
+  </header>
+
+  <dialog id="help" aria-labelledby="help-h">
+    <h2 id="help-h">Keyboard shortcuts</h2>
+    <dl class="keys">
+      <dt><kbd>0</kbd></dt><dd>Home: the page the upfund logo opens</dd>
+      <dt><kbd>1</kbd>–<kbd>6</kbd></dt><dd>Inbox, board, money, settings, activity, all approvals</dd>
+      <dt><kbd>/</kbd></dt><dd>Switch project (or pick All projects)</dd>
+      <dt><kbd>s</kbd> or <kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>K</kbd></dt><dd>Search the board; <kbd>↓</kbd> or <kbd>Enter</kbd> goes to the results, <kbd>Esc</kbd> clears</dd>
+      <dt><kbd>n</kbd></dt><dd>New roadmap item (on the board)</dd>
+      <dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>Next and previous item on the board; <kbd>Enter</kbd> opens it</dd>
+      <dt><kbd>Esc</kbd></dt><dd>Close a panel or menu</dd>
+      <dt><kbd>?</kbd></dt><dd>This list</dd>
+    </dl>
+    <p class="muted small">Shortcuts are off while you type in a field.</p>
+    <button class="btn" type="button" id="help-close">Close</button>
+  </dialog>

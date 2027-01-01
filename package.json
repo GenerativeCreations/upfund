@@ -1,0 +1,41 @@
+{
+  "name": "upfund",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.31.0",
+  "description": "upfund — a public, two-way roadmap with pledge-on-ship funding. Votes are signal; money is priority; nobody is charged until it ships.",
+  "scripts": {
+    "dev": "node bin/dev.mjs",
+    "start": "node --env-file-if-exists=.env --experimental-sqlite --no-warnings --import tsx src/server.ts",
+    "demo": "node --experimental-sqlite --no-warnings --import tsx src/demo/main.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-sqlite --no-warnings --import tsx --test \"test/**/*.test.ts\"",
+    "test:perf": "node --experimental-sqlite --no-warnings --import tsx --test test/search-perf.test.ts",
+    "test:slow": "node --experimental-sqlite --no-warnings --import tsx --test test/demo-boot.slow.ts",
+    "upfund": "node bin/upfund.mjs"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.1",
+    "@fastify/rate-limit": "^11.3.1",
+    "@simplewebauthn/server": "^14.2.1",
+    "@sinclair/typebox": "^0.34.52",
+    "altcha-lib": "^2.10.0",
+    "fastify": "^5.12.10",
+    "stripe": "^17.5.0",
+    "tsx": "^4.23.18"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "playwright-core": "^1.63.0",
+    "typescript": "^5.7.2"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "bin": {
+    "upfund": "bin/upfund.mjs"
+  }
+}

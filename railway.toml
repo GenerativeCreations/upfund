@@ -1,0 +1,23 @@
+# railway.toml — Railway config-as-code for upfund. Steps and variables: docs/deploy-railway.md.
+#
+# Not expressible here, so set them in the Railway dashboard:
+#   - a volume on this service mounted at /app/data, the default database folder, so no variable
+#     is needed (without the volume, the database lives in the container and every redeploy
+#     starts empty);
+#   - ONE replica. The money engine needs a single writer on the database file (security M4);
+#     a second process on the same file refuses to start.
+#   - the variables PORT=8080, PUBLIC_URL, UPFUND_SECRET, UPFUND_TRIAGE_TOKEN, CLIENT_IP_HEADER
+#     and your Stripe / PayPal keys.
+
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+# GET /api/health answers 200 once the server is listening. A new deployment can take up to a
+# minute to start if the previous one was killed without freeing the writer lease; it exits,
+# is restarted, and starts once the lease goes stale.
+healthcheckPath = "/api/health"
+healthcheckTimeout = 180
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 10

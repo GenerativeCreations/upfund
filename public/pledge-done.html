@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pledge</title>
+  <link rel="stylesheet" href="/upfund.css" />
+</head>
+<body>
+  <main class="wrap">
+    <div class="card center" id="box" role="status">
+      <p class="big">…</p>
+      <h1>Checking with the payment provider</h1>
+      <p class="muted">Your pledge counts once the payment provider confirms your saved card. This usually takes a second or two.</p>
+    </div>
+    <p class="center"><a id="manage" hidden>Manage or cancel this pledge</a></p>
+    <p class="center"><a id="back" href="/">Back to the board</a></p>
+  </main>
+  <script>
+    (function () {
+      var q = new URLSearchParams(location.search);
+      var id = q.get('pledge');
+      var token = q.get('t');
+      var box = document.getElementById('box');
+      var usd = function (c) { return '$' + (c / 100).toFixed(c % 100 ? 2 : 0); };
+      var day = function (iso) { return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); };
+      function show(icon, title, text) {
+        box.textContent = '';
+        [['p', 'big', icon], ['h1', '', title], ['p', '', text]].forEach(function (x) {
+          var el = document.createElement(x[0]); if (x[1]) el.className = x[1]; el.textContent = x[2]; box.appendChild(el);
+        });
+      }
+      if (!id) { show('?', 'No pledge reference', 'This page needs a pledge id.'); return; }
+      var tries = 0;
+      (function poll() {
+        fetch('/api/pledges/' + encodeURIComponent(id)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          var p = j && j.pledge;
+          if (!p) { show('?', 'Pledge not found', 'We have no pledge with that reference.'); return; }
+          document.getElementById('back').href = '/p/' + encodeURIComponent(p.project_slug);
+          if (p.status === 'active') {
+            show('✓', 'Pledge saved. Nothing has been charged.',
+              'If “' + p.feature_title + '” ships with a public link by ' + day(p.deadline_at) + ', you are charged ' +
+              usd(p.amount_cents) + ' once. If it does not ship by then, or it is declined, the pledge is released and you are never charged.');
+            if (token) {
+              var m = document.getElementById('manage');
+              m.href = '/pledge/manage?pledge=' + encodeURIComponent(id) + '&t=' + encodeURIComponent(token);
+              m.hidden = false;
+              var tip = document.createElement('p');
+              tip.className = 'muted small';
+              tip.textContent = 'Bookmark the link below: it is how you cancel this pledge before it is charged.';
+              box.appendChild(tip);
+            }
+          } else if (p.status === 'pending' && ++tries < 40) {
+            setTimeout(poll, 1500);
+          } else if (p.status === 'pending') {
+            show('…', 'Still waiting for confirmation',
+              'The payment provider has not confirmed your payment details yet. You can close this page: if you saved them, the pledge will appear on the board when they confirm it.');
+          } else if (p.status === 'released') {
+            show('↩', 'Your pledge was released',
+              'The request closed or its terms changed before your payment details were saved, so they were released straight away. Nothing was charged and nothing will be.');
+          } else {
+            show('·', 'Pledge ' + p.status, 'Nothing has been charged by this page.');
+          }
+        }).catch(function () { if (++tries < 40) setTimeout(poll, 1500); });
+      })();
+    })();
+  </script>
+</body>
+</html>

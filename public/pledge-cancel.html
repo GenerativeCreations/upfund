@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>No pledge made</title>
+  <link rel="stylesheet" href="/upfund.css" />
+</head>
+<body>
+  <main class="wrap">
+    <div class="card center">
+      <p class="big">↩</p>
+      <h1>No pledge made</h1>
+      <p class="muted">You left checkout before saving a card. Nothing was saved and nothing was charged.</p>
+    </div>
+    <p class="center"><a id="back" href="/">Back to the board</a></p>
+  </main>
+  <script>
+    var id = new URLSearchParams(location.search).get('pledge');
+    if (id) fetch('/api/pledges/' + encodeURIComponent(id)).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) { if (j && j.pledge) document.getElementById('back').href = '/p/' + encodeURIComponent(j.pledge.project_slug); });
+  </script>
+</body>
+</html>
